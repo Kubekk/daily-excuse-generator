@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Excuse Generator</title>
+<style>
+  :root {
+    --slack-bg: #ffffff;
+    --slack-text: #1d1c1d;
+    --slack-muted: #616061;
+    --slack-hover: #f8f8f8;
+    --accent: #611f69;
+    --accent-2: #ecb22e;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #fff;
+  }
+
+  body {
+    background: linear-gradient(135deg, #7b2ff7 0%, #f107a3 50%, #ff8a3d 100%);
+    background-attachment: fixed;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px 48px;
+    min-height: 100vh;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+    max-width: 640px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 6vw, 3.25rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  }
+
+  h1 .emoji {
+    display: inline-block;
+    transform: translateY(2px);
+  }
+
+  .subtitle {
+    margin: 10px 0 0;
+    font-size: 1.05rem;
+    opacity: 0.92;
+    font-weight: 500;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 560px;
+    background: var(--slack-bg);
+    color: var(--slack-text);
+    border-radius: 14px;
+    padding: 18px 20px 16px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.28), 0 2px 8px rgba(0,0,0,0.15);
+    animation: pop 280ms cubic-bezier(.2,.9,.3,1.2);
+  }
+
+  @keyframes pop {
+    from { transform: translateY(8px) scale(.985); opacity: 0; }
+    to   { transform: none; opacity: 1; }
+  }
+
+  .msg {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 6px 6px 4px;
+    border-radius: 8px;
+  }
+
+  .avatar {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #611f69, #f107a3);
+    color: #fff;
+    font-weight: 700;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .msg-body { flex: 1 1 auto; min-width: 0; }
+
+  .meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+
+  .username {
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--slack-text);
+  }
+
+  .time {
+    font-size: 12px;
+    color: var(--slack-muted);
+  }
+
+  .channel {
+    font-size: 12px;
+    color: var(--slack-muted);
+    margin-left: auto;
+  }
+
+  .channel b { color: var(--accent); font-weight: 700; }
+
+  .excuse {
+    font-size: 15.5px;
+    line-height: 1.45;
+    color: var(--slack-text);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #ececec;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid #d4d4d4;
+    background: #fff;
+    color: var(--slack-text);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform .08s ease, background .15s ease, border-color .15s ease;
+  }
+
+  button:hover { background: var(--slack-hover); border-color: #b6b6b6; }
+  button:active { transform: translateY(1px) scale(.99); }
+
+  button.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  button.primary:hover {
+    background: #4a1751;
+    border-color: #4a1751;
+  }
+
+  button.copied {
+    background: #2eb67d !important;
+    color: #fff !important;
+    border-color: #2eb67d !important;
+  }
+
+  footer {
+    margin-top: 28px;
+    font-size: 13px;
+    opacity: 0.85;
+    text-align: center;
+    max-width: 560px;
+  }
+
+  footer a { color: #fff; text-decoration: underline; }
+</style>
+</head>
+<body>
+  <header>
+    <h1><span class="emoji">🦥</span> Daily Excuse Generator</h1>
+    <p class="subtitle">Skip standup with style. Hit reroll until one feels right.</p>
+  </header>
+
+  <article class="card" aria-live="polite">
+    <div class="msg">
+      <div class="avatar" id="avatar">Y</div>
+      <div class="msg-body">
+        <div class="meta">
+          <span class="username">you</span>
+          <span class="time" id="time">today at 9:01 AM</span>
+          <span class="channel">in <b>#daily-standup</b></span>
+        </div>
+        <div class="excuse" id="excuse">Loading a perfectly reasonable explanation…</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="reroll" type="button">
+        <span>🎲</span><span>Reroll</span>
+      </button>
+      <button id="copy" type="button">
+        <span>📋</span><span id="copyLabel">Copy</span>
+      </button>
+    </div>
+  </article>
+
+  <footer>
+    Use responsibly. Your scrum master is watching. 👀
+  </footer>
+
+<script>
+  const excuses = [
+    "My cat scheduled a 1:1 with me and she's very particular about punctuality.",
+    "I'm currently being held hostage by my standing desk — it won't go back down.",
+    "Mercury is in microwave. The vibes are simply not standup-compatible today.",
+    "I accidentally joined a different company's standup and they really need my input on Q3 OKRs.",
+    "My rubber duck is going through a rough patch and needs me right now.",
+    "VS Code is updating. I've been told the ETA is 'soon'.",
+    "I'm git bisecting through my morning routine to find which coffee broke me.",
+    "A wild merge conflict appeared in my calendar and I'm still resolving it.",
+    "My Wi-Fi router achieved consciousness and we're negotiating terms.",
+    "I'm pair programming with my dog. He's the driver. It's going poorly.",
+    "Stack Overflow is down and so am I.",
+    "I'm currently stuck in an infinite loop of making toast.",
+    "My standup ritual requires three more sips of coffee. I will not be rushed.",
+    "I joined but my microphone joined a different meeting. We're long-distance now.",
+    "I'm refactoring my breakfast. ETA: indeterminate.",
+    "My calendar invite was rejected by my future self.",
+    "I'm waiting for npm install to finish. It started in 2023.",
+    "I have to feed my sourdough starter before it stages a coup.",
+    "I'm currently the on-call engineer for a houseplant emergency.",
+    "My slippers are in production and I'm waiting on a rollback.",
+    "I accidentally rm -rf'd my motivation. Restoring from backup.",
+    "I'm in a deep philosophical discussion with my Roomba about boundaries.",
+    "My standup posture requires a sitting desk today. Mutually exclusive.",
+    "I'm A/B testing two different breakfasts and need a larger sample size.",
+    "Linter is yelling at my outfit. Cannot leave the bedroom until resolved.",
+    "I'm currently deprecated. Please use Future Me v2.0 instead.",
+    "My commute to the kitchen has experienced unexpected latency.",
+    "I'm being rate-limited by my own enthusiasm.",
+    "The dishwasher and I are in a code review and it's getting heated.",
+    "I'm migrating my consciousness from sleep to wakefulness. The migration is at 4%.",
+    "Bluetooth is connected to the toaster again. Cannot talk until I unpair.",
+    "I'm being audited by my cat for unauthorized lap usage.",
+    "My calendar entered read-only mode. I'm contacting support (myself).",
+    "I'm currently load-testing my chair. Results inconclusive.",
+    "A senior pigeon is conducting code review on my windowsill and I dare not interrupt.",
+    "I'm in a Slack huddle with myself and we're really getting somewhere.",
+    "My standup attire is still being rendered. Stuck at 87%.",
+    "I accidentally enabled hard mode on the kettle and now everything is delayed.",
+    "I'm experiencing a flaky test in real life. Retrying.",
+    "My internet is fine but my soul is offline.",
+    "I'm currently in production for a different meeting and cannot context-switch.",
+    "Caught in a recursive yawn. Base case unreachable.",
+    "My desk chair filed a PR and I'm reviewing it line by line.",
+    "I'm waiting for Docker to start. Worst case: see you Thursday.",
+    "I accidentally joined Mensa instead of standup. Embarrassing for everyone.",
+    "I'm currently the load balancer between my two children. Cannot scale further.",
+    "My headphones and my glasses are at war on top of my head.",
+    "I'm in the middle of a very important sigh.",
+    "Just deployed breakfast to staging. Cannot promote to prod yet.",
+    "Time zones did a thing. I checked. They did.",
+    "I'm being held up by a particularly opinionated semicolon.",
+    "I attempted to leave my bed but received a 401 Unauthorized.",
+    "My cereal is taking longer to soak than the JIRA ticket promised.",
+    "I'm currently in a meeting with the void. It's mostly listening.",
+    "Spotify shuffle played a banger and now I am unwell.",
+    "Forgot to log out of yesterday. Currently doing so.",
+    "I'm caught in a captcha asking me to identify all the squares with motivation.",
+    "My calendar autoscaled and now my morning has zero replicas.",
+    "I'm in the middle of a hotfix for my hair.",
+    "The standup link 404'd in my brain. Refreshing.",
+    "I'm being throttled by the universe today. Standard tier."
+  ];
+
+  const excuseEl = document.getElementById("excuse");
+  const rerollBtn = document.getElementById("reroll");
+  const copyBtn = document.getElementById("copy");
+  const copyLabel = document.getElementById("copyLabel");
+  const timeEl = document.getElementById("time");
+
+  let current = null;
+
+  function pickNew() {
+    if (excuses.length <= 1) return excuses[0];
+    let next;
+    do {
+      next = excuses[Math.floor(Math.random() * excuses.length)];
+    } while (next === current);
+    current = next;
+    return next;
+  }
+
+  function setTimeNow() {
+    const now = new Date();
+    let h = now.getHours();
+    const m = now.getMinutes().toString().padStart(2, "0");
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    timeEl.textContent = `today at ${h}:${m} ${ampm}`;
+  }
+
+  function reroll() {
+    excuseEl.style.opacity = "0";
+    setTimeout(() => {
+      excuseEl.textContent = pickNew();
+      setTimeNow();
+      excuseEl.style.transition = "opacity .18s ease";
+      excuseEl.style.opacity = "1";
+    }, 90);
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(excuseEl.textContent);
+      copyBtn.classList.add("copied");
+      copyLabel.textContent = "Copied!";
+      setTimeout(() => {
+        copyBtn.classList.remove("copied");
+        copyLabel.textContent = "Copy";
+      }, 1400);
+    } catch {
+      const r = document.createRange();
+      r.selectNodeContents(excuseEl);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      copyLabel.textContent = "Press ⌘C";
+      setTimeout(() => (copyLabel.textContent = "Copy"), 1800);
+    }
+  }
+
+  rerollBtn.addEventListener("click", reroll);
+  copyBtn.addEventListener("click", copy);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === " " || e.key === "Enter") {
+      if (document.activeElement === document.body) {
+        e.preventDefault();
+        reroll();
+      }
+    }
+  });
+
+  reroll();
+</script>
+</body>
+</html>
